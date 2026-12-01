@@ -112,7 +112,11 @@ publicRouter.get(
   apiRateLimiter,
   asyncHandler(async (req, res) => {
     const fileId = req.params.fileId ?? "";
-    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(fileId))
+    if (
+      !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
+        fileId,
+      )
+    )
       throw notFound("File not found.");
 
     const { rows } = await query<{ data: Buffer; name: string; type: string }>(
@@ -166,6 +170,8 @@ publicRouter.get(
   cors({ exposedHeaders: ["Content-Disposition"] }),
   apiRateLimiter,
   asyncHandler(async (req, res) => {
+    console.log(">>>>>>>>>>>>>");
+    console.log({ params: req.params, query: req.query });
     const bank = req.params.bank!.toUpperCase();
     const code = await studentCode(req.params.code);
     const fromDate = toIsoDate(req.query.fromDate);
@@ -190,7 +196,8 @@ publicRouter.get(
     );
     if (rows.length === 0) throw notFound("Student is not live.");
     const statement = rows[0]!.statement;
-    if (!statement) throw notFound(`No finalized ${bank} record for this student.`);
+    if (!statement)
+      throw notFound(`No finalized ${bank} record for this student.`);
 
     // No password on the record means an unprotected file, not an error.
     const protect =
@@ -200,7 +207,8 @@ publicRouter.get(
     // includeFirstPage=true: SBI records with an uploaded first page get it
     // prepended; without one the normal statement is served.
     const firstPage =
-      bank === "SBI" && (req.query.includeFirstPage ?? req.query.includefirstpage) === "true"
+      bank === "SBI" &&
+      (req.query.includeFirstPage ?? req.query.includefirstpage) === "true"
         ? rows[0]!.first_page
         : null;
 
