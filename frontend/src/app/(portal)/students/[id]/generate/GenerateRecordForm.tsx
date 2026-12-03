@@ -2,13 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import {
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-  type ChangeEvent,
-} from "react";
+import { useCallback, useEffect, useState } from "react";
 import { ApiError, api } from "@/lib/api";
 import {
   emptyCompany,
@@ -30,6 +24,7 @@ import type {
 } from "@/lib/types";
 import { Button, LinkButton } from "@/components/Button";
 import { SelectField, TextField } from "@/components/Field";
+import { FileDrop } from "@/components/FileDrop";
 import { PageHeader } from "@/components/PageHeader";
 import { Toggle } from "@/components/Toggle";
 import { useToast } from "@/components/Toast";
@@ -92,7 +87,6 @@ export function GenerateRecordForm({
   const [storedFirstPage, setStoredFirstPage] = useState<string | null>(null);
   const [firstPageError, setFirstPageError] = useState<string | null>(null);
   const [loading, setLoading] = useState(Boolean(recordId));
-  const fileInput = useRef<HTMLInputElement>(null);
 
   // Once Generate has been pressed, errors follow edits instead of going
   // stale — a field the user has just fixed stops complaining.
@@ -151,14 +145,13 @@ export function GenerateRecordForm({
       ),
     }));
 
-  const onFileChange = (event: ChangeEvent<HTMLInputElement>) => {
-    const picked = event.target.files?.[0];
+  const onFile = (picked: File | null) => {
     if (!picked) {
       setFile(null);
       set("documentName", null);
       return;
     }
-    // accept="application/pdf" is a hint only — a file can still be picked.
+    // accept="application/pdf" is a hint only — a dropped file skips it.
     if (
       picked.type !== "application/pdf" &&
       !picked.name.toLowerCase().endsWith(".pdf")
@@ -166,7 +159,6 @@ export function GenerateRecordForm({
       setDocumentError("Only PDF files are allowed.");
       setFile(null);
       set("documentName", null);
-      if (fileInput.current) fileInput.current.value = "";
       return;
     }
     setDocumentError(null);
@@ -432,14 +424,12 @@ export function GenerateRecordForm({
                   <label className="field-label" htmlFor="bank-statement">
                     Bank statement first page
                   </label>
-                  <input
-                    ref={fileInput}
+                  <FileDrop
                     id="bank-statement"
-                    type="file"
                     accept="application/pdf,.pdf"
-                    onChange={onFileChange}
-                    aria-invalid={documentError ? true : undefined}
-                    className="block w-full cursor-pointer rounded-lg border border-line bg-surface p-2 text-[13px] file:mr-3 file:cursor-pointer file:rounded-md file:border-0 file:bg-slate-100 file:px-3 file:py-1.5 file:text-[13px] file:font-semibold file:text-ink hover:file:bg-slate-200"
+                    fileName={file?.name}
+                    onFile={onFile}
+                    invalid={Boolean(documentError)}
                   />
                   {documentError || (submitted && errors.document) ? (
                     <p className="field-error" role="alert">
@@ -449,9 +439,6 @@ export function GenerateRecordForm({
                     <p className="mt-1.5 text-xs text-muted">
                       PDF only. Account details are extracted from the first
                       pages.
-                      {form.documentName
-                        ? ` Selected: ${form.documentName}`
-                        : ""}
                       {recordId &&
                         " Leave empty to keep the stored statement page."}
                     </p>
@@ -483,25 +470,23 @@ export function GenerateRecordForm({
                     <label className="field-label" htmlFor="first-page-pdf">
                       First page PDF (optional)
                     </label>
-                    <input
+                    <FileDrop
                       id="first-page-pdf"
-                      type="file"
                       accept="application/pdf,.pdf"
-                      onChange={(event) => {
-                        const picked = event.target.files?.[0] ?? null;
+                      fileName={firstPage?.name}
+                      invalid={Boolean(firstPageError)}
+                      onFile={(picked) => {
                         if (
                           picked &&
                           !picked.name.toLowerCase().endsWith(".pdf")
                         ) {
                           setFirstPageError("Only PDF files are allowed.");
                           setFirstPage(null);
-                          event.target.value = "";
                           return;
                         }
                         setFirstPageError(null);
                         setFirstPage(picked);
                       }}
-                      className="block w-full cursor-pointer rounded-lg border border-line bg-surface p-2 text-[13px] file:mr-3 file:cursor-pointer file:rounded-md file:border-0 file:bg-slate-100 file:px-3 file:py-1.5 file:text-[13px] file:font-semibold file:text-ink hover:file:bg-slate-200"
                     />
                     {firstPageError ? (
                       <p className="field-error" role="alert">
@@ -548,7 +533,6 @@ export function GenerateRecordForm({
                   setFirstPageError(null);
                   setPdfPassword("");
                   setStoredExtract(null);
-                  if (fileInput.current) fileInput.current.value = "";
                 }}
               >
                 Reset

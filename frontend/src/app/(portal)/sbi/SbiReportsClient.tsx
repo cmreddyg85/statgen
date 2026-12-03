@@ -143,6 +143,8 @@ export function SbiReportsClient({ bank = 'SBI' }: { bank?: RecordBank }) {
     try {
       await api.post(`${base}/${report.id}/${finalized ? 'finalize' : 'unfinalize'}`);
       toast.success(finalized ? 'Report finalized.' : 'Report unfinalized.');
+      // The cached copy still carries the old finalizedAt.
+      cache.current.delete(report.id);
       await load();
     } catch (caught) {
       toast.error(caught instanceof ApiError ? caught.message : 'Could not update the report.');

@@ -396,6 +396,8 @@ export function RecordsTable({
         `/students/${studentId}/records/${record.id}/${finalized ? "finalize" : "unfinalize"}`,
       );
       toast.success(finalized ? "Record finalized." : "Record unfinalized.");
+      // The cached copy still carries the old finalizedAt.
+      cache.current.delete(record.id);
       await load();
     } catch (caught) {
       toast.error(

@@ -7,6 +7,7 @@ import { retargetDate } from '@/lib/email-date';
 import type { EmailInput, StudentRecordEntry } from '@/lib/types';
 import { Button, LinkButton } from '@/components/Button';
 import { SelectField, TextField } from '@/components/Field';
+import { FileDrop } from '@/components/FileDrop';
 import { useToast } from '@/components/Toast';
 
 interface Replacement {
@@ -274,11 +275,10 @@ export function EmailRecordForm({ studentId, recordId }: { studentId: string; re
                   <label className="field-label" htmlFor={`email-file-${email.key}`}>
                     Attachment
                   </label>
-                  <input
+                  <FileDrop
                     id={`email-file-${email.key}`}
-                    type="file"
-                    onChange={(event) => setEmail(index, { file: event.target.files?.[0] ?? null })}
-                    className="block w-full cursor-pointer rounded-lg border border-line bg-surface p-2 text-[13px] file:mr-3 file:cursor-pointer file:rounded-md file:border-0 file:bg-slate-100 file:px-3 file:py-1.5 file:text-[13px] file:font-semibold file:text-ink hover:file:bg-slate-200"
+                    fileName={email.file?.name}
+                    onFile={(file) => setEmail(index, { file })}
                   />
                   {!email.file && email.fileId && recordId && (
                     <p className="mt-1.5 text-xs text-muted">

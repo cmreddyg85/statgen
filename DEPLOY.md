@@ -95,7 +95,7 @@ sudo netfilter-persistent save
 sudo apt update && sudo apt -y upgrade
 sudo timedatectl set-timezone Asia/Kolkata        # PAYMENT_BACKUP_TIME uses server local time
 curl -fsSL https://deb.nodesource.com/setup_24.x | sudo -E bash -
-sudo apt install -y nodejs postgresql caddy git
+sudo apt install -y nodejs postgresql caddy git tzdata-legacy   # tzdata-legacy: browsers send old zone names like Asia/Calcutta
 node -v                                           # should print v24.x
 ```
 
