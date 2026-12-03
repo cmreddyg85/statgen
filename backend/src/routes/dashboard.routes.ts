@@ -183,11 +183,23 @@ dashboardRouter.get(
               [from, to],
             ),
             query(
-              `SELECT trim(s.referred_by) AS name, count(*) AS count
-                 FROM students s
-                WHERE ${local('s.created_at')} BETWEEN $1 AND $2
-                  AND coalesce(trim(s.referred_by), '') <> ''
-                GROUP BY trim(s.referred_by) ORDER BY count(*) DESC, 1 LIMIT 6`,
+              `WITH ref AS (
+                 SELECT s.id, trim(s.referred_by) AS name
+                   FROM students s
+                  WHERE ${local('s.created_at')} BETWEEN $1 AND $2
+                    AND coalesce(trim(s.referred_by), '') <> ''
+               ),
+               paid AS (
+                 SELECT p.student_id, p.amount, coalesce(r.received, 0) AS received
+                   FROM payments p
+                   LEFT JOIN LATERAL (SELECT sum((i->>'amount')::numeric) AS received
+                                        FROM jsonb_array_elements(p.installments) i) r ON true
+               )
+               SELECT ref.name, count(*) AS count,
+                      coalesce(sum(paid.received), 0) AS collected,
+                      coalesce(sum(greatest(paid.amount - paid.received, 0)), 0) AS pending
+                 FROM ref LEFT JOIN paid ON paid.student_id = ref.id
+                GROUP BY ref.name ORDER BY count(*) DESC, 1 LIMIT 6`,
               [from, to, tz],
             ),
             query(
@@ -241,7 +253,12 @@ dashboardRouter.get(
           received: num(row.received),
         })),
         reportTypes: reportTypes!.rows.map((row) => ({ type: row.type, count: num(row.count) })),
-        referrers: referrers!.rows.map((row) => ({ name: row.name, count: num(row.count) })),
+        referrers: referrers!.rows.map((row) => ({
+          name: row.name,
+          count: num(row.count),
+          collected: num(row.collected),
+          pending: num(row.pending),
+        })),
         team: team!.rows
           .map((row) => ({ name: row.name, students: num(row.students), records: num(row.records) }))
           .filter((row) => row.students + row.records > 0),

@@ -21,7 +21,7 @@ interface DashboardData {
   snapshot: { activeStudents: number; liveStudents: number; outstanding?: number; paymentsWithDues?: number };
   paymentStatus?: { status: 'paid' | 'partial' | 'unpaid'; count: number; amount: number; received: number }[];
   reportTypes?: { type: string; count: number }[];
-  referrers?: { name: string; count: number }[];
+  referrers?: { name: string; count: number; collected: number; pending: number }[];
   team?: { name: string; students: number; records: number }[];
   topDues?: { id: string; student: string; code: string; amount: number; pending: number }[];
 }
@@ -290,7 +290,21 @@ function Body({
             </ChartCard>
 
             <ChartCard title="Top referrers" subtitle="Students referred this period">
-              <BarList color={SERIES[0]} rows={(data.referrers ?? []).map((row) => ({ key: row.name, label: row.name, value: row.count }))} empty="No referrals recorded this period." />
+              <BarList
+                color={SERIES[0]}
+                rows={(data.referrers ?? []).map((row) => ({
+                  key: row.name,
+                  label: (
+                    <>
+                      {row.name}
+                      <span className="ml-2 text-xs font-normal text-muted">({rupees(row.collected)})</span>
+                      <span className="ml-1 text-xs font-normal text-danger">({rupees(row.pending)})</span>
+                    </>
+                  ),
+                  value: row.count,
+                }))}
+                empty="No referrals recorded this period."
+              />
             </ChartCard>
           </div>
 
