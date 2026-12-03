@@ -195,11 +195,11 @@ dashboardRouter.get(
                    LEFT JOIN LATERAL (SELECT sum((i->>'amount')::numeric) AS received
                                         FROM jsonb_array_elements(p.installments) i) r ON true
                )
-               SELECT ref.name, count(*) AS count,
+               SELECT ref.name, count(DISTINCT ref.id) AS count,
                       coalesce(sum(paid.received), 0) AS collected,
                       coalesce(sum(greatest(paid.amount - paid.received, 0)), 0) AS pending
                  FROM ref LEFT JOIN paid ON paid.student_id = ref.id
-                GROUP BY ref.name ORDER BY count(*) DESC, 1 LIMIT 6`,
+                GROUP BY ref.name ORDER BY count(DISTINCT ref.id) DESC, 1 LIMIT 6`,
               [from, to, tz],
             ),
             query(
